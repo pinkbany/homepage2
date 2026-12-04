@@ -1,0 +1,6 @@
+{
+  "name": "구멍난 백과사전 자기소개",
+  "description": "호기심과 반전 매력을 담은 한 장짜리 개인 소개 페이지입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

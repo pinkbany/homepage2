@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "ProfileSettings": {
+      "title": "ProfileSettings",
+      "description": "Publicly visible profile photo and YouTube button placement settings managed by the site owner.",
+      "type": "object",
+      "properties": {
+        "photoDataUrl": {
+          "type": "string",
+          "description": "Base64 JPEG data URL for the circular profile photo (empty string when cleared).",
+          "maxLength": 250000
+        },
+        "ytAlign": {
+          "type": "string",
+          "description": "Horizontal alignment preset for the YouTube button.",
+          "enum": ["left", "center", "right"]
+        },
+        "ytX": {
+          "type": "number",
+          "description": "Horizontal drag offset in pixels (-420 to 420)."
+        },
+        "ytY": {
+          "type": "number",
+          "description": "Vertical drag offset in pixels (-240 to 240)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["photoDataUrl", "ytAlign", "ytX", "ytY", "updatedAt"]
+    },
+    "GuestbookEntry": {
+      "title": "GuestbookEntry",
+      "description": "A single visitor note posted on the bottom brick wall guestbook.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Visitor display name or nickname.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "message": {
+          "type": "string",
+          "description": "One-line guestbook message.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in visitor who posted the entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guestbook entry was created."
+        }
+      },
+      "required": ["name", "message", "authorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profile/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/ProfileSettings"
+      },
+      "description": "Stores the public profile photo and button placement for the personal intro page (document ID: main)."
+    },
+    "/guestbook/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/GuestbookEntry"
+      },
+      "description": "Public guestbook notes displayed on the bottom brick wall."
+    }
+  }
+}

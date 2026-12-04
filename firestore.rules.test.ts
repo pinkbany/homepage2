@@ -1,0 +1,170 @@
+/**
+ * Security rules verification specification for Firestore collections:
+ * - /profile/{profileId}
+ * - /guestbook/{entryId}
+ *
+ * All 12 Dirty Dozen payloads defined in security_spec.md must evaluate to PERMISSION_DENIED.
+ */
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    id: 1,
+    operation: 'create',
+    path: '/profile/main',
+    auth: null,
+    payload: {
+      photoDataUrl: '',
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    operation: 'update',
+    path: '/profile/main',
+    auth: { uid: 'visitor-1', email: 'visitor@example.com', email_verified: true },
+    payload: {
+      photoDataUrl: 'data:image/jpeg;base64,abc',
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    operation: 'create',
+    path: '/profile/main',
+    auth: { uid: 'owner-1', email: 'osan01@edu.duon.ai.kr', email_verified: false },
+    payload: {
+      photoDataUrl: '',
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    operation: 'update',
+    path: '/profile/main',
+    auth: { uid: 'owner-1', email: 'osan01@edu.duon.ai.kr', email_verified: true },
+    payload: {
+      photoDataUrl: '',
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+      isAdmin: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    operation: 'update',
+    path: '/profile/main',
+    auth: { uid: 'owner-1', email: 'osan01@edu.duon.ai.kr', email_verified: true },
+    payload: {
+      photoDataUrl: 'data:image/jpeg;base64,' + 'A'.repeat(260000),
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    operation: 'update',
+    path: '/profile/main',
+    auth: { uid: 'owner-1', email: 'osan01@edu.duon.ai.kr', email_verified: true },
+    payload: {
+      photoDataUrl: '',
+      ytAlign: 'justify',
+      ytX: 9999,
+      ytY: 0,
+      updatedAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    operation: 'create',
+    path: '/profile/main',
+    auth: { uid: 'owner-1', email: 'osan01@edu.duon.ai.kr', email_verified: true },
+    payload: {
+      photoDataUrl: '',
+      ytAlign: 'left',
+      ytX: 0,
+      ytY: 0,
+      updatedAt: '2026-01-01T00:00:00Z',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    operation: 'create',
+    path: '/guestbook/note-1',
+    auth: null,
+    payload: {
+      name: '손님',
+      message: '안녕하세요',
+      authorUid: 'visitor-1',
+      createdAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    operation: 'create',
+    path: '/guestbook/note-2',
+    auth: { uid: 'visitor-1', email: 'visitor@example.com', email_verified: true },
+    payload: {
+      name: '손님',
+      message: '안녕하세요',
+      authorUid: 'someone_else',
+      createdAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    operation: 'create',
+    path: '/guestbook/note-3',
+    auth: { uid: 'visitor-1', email: 'visitor@example.com', email_verified: true },
+    payload: {
+      name: '손님',
+      message: '가'.repeat(121),
+      authorUid: 'visitor-1',
+      createdAt: 'SERVER_TIME',
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    operation: 'create',
+    path: '/guestbook/note-4',
+    auth: { uid: 'visitor-1', email: 'visitor@example.com', email_verified: true },
+    payload: {
+      name: '손님',
+      message: '좋아요',
+      authorUid: 'visitor-1',
+      createdAt: 'SERVER_TIME',
+      pinned: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    operation: 'delete',
+    path: '/guestbook/note-existing',
+    auth: { uid: 'visitor-2', email: 'other@example.com', email_verified: true },
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+] as const;

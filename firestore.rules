@@ -1,0 +1,110 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'osan01@edu.duon.ai.kr' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['photoDataUrl', 'ytAlign', 'ytX', 'ytY', 'updatedAt'])
+        && data.keys().hasOnly(['photoDataUrl', 'ytAlign', 'ytX', 'ytY', 'updatedAt'])
+        && data.photoDataUrl is string
+        && data.photoDataUrl.size() <= 250000
+        && (data.photoDataUrl == '' || data.photoDataUrl.matches('^data:image/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$'))
+        && data.ytAlign is string
+        && data.ytAlign.size() <= 16
+        && data.ytAlign in ['left', 'center', 'right']
+        && (data.ytX is int || data.ytX is float)
+        && data.ytX >= -600 && data.ytX <= 600
+        && (data.ytY is int || data.ytY is float)
+        && data.ytY >= -400 && data.ytY <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuestbookEntry(data) {
+      return data.keys().hasAll(['name', 'message', 'authorUid', 'createdAt'])
+        && data.keys().hasOnly(['name', 'message', 'authorUid', 'createdAt'])
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 16
+        && data.message is string
+        && data.message.size() >= 1 && data.message.size() <= 120
+        && data.authorUid is string
+        && isValidId(data.authorUid)
+        && data.authorUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /profile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isValidProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isValidProfile(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['ytAlign', 'ytX', 'ytY', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl', 'ytAlign', 'ytX', 'ytY', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /guestbook/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(entryId)
+        && isValidGuestbookEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(entryId)
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}
