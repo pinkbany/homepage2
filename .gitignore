@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+.profile-photo-data.txt
+.guestbook-entries.json
